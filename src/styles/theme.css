@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-midnight: #111318;
+  --color-graphite: #202630;
+  --color-electric: #00e5ff;
+  --color-active: #b6ff4a;
+  --color-signal: #ff6b35;
+  --color-cloud: #f4f5f7;
+  --color-muted: #9299a5;
+}
+
+body {
+  background: var(--color-midnight);
+  color: var(--color-cloud);
+}
