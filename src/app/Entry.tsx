@@ -1,7 +1,8 @@
 import { ArrowRight, Settings2, Volume2, VolumeX, ArrowLeft } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react'
 import { inputs, stick } from '../game/controls'
+import { getRide, subscribeRide, toggleRide } from '../game/ride'
 import { traffic } from './ambience'
 
 export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, toggleHud, night, toggleNight, rain, toggleRain }: {
@@ -13,6 +14,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
   const [sound, setSound] = useState(false)
   const [settings, setSettings] = useState(false)
   const [error,setError] = useState(false)
+  const rideView = useSyncExternalStore(subscribeRide, getRide)
   useEffect(()=>{
     const close = (e:KeyboardEvent)=>{ if(e.key==='Escape') setSettings(false) }
     window.addEventListener('keydown',close)
@@ -54,7 +56,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
     className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-[5vmin] [&_button]:pointer-events-auto [&_button]:cursor-pointer"
     style={{background: orbit ? undefined : 'linear-gradient(90deg,#07131def,transparent 85%),linear-gradient(0deg,#111318,transparent 55%)'}}>
     <div className="relative flex items-center gap-2">
-      <span className="mr-auto rounded bg-midnight/80 px-3 py-2 font-mono text-xs tracking-widest text-electric">01 / DOWNTOWN</span>
+      <span className="mr-auto rounded bg-midnight/80 px-3 py-2 font-mono text-xs tracking-widest text-electric">BLEU</span>
       <button className="rounded-full bg-midnight/80 p-3" aria-label="City ambience and interface sounds" aria-pressed={sound}
         onClick={() => { if (!sound) chime(); setSound(!sound) }}>
         {sound ? <Volume2/> : <VolumeX/>}
@@ -76,33 +78,44 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
         }}>Toggle fullscreen</button>}
         {error && <span role="alert" className="text-signal">Fullscreen unavailable in this window.</span>}
         {orbit && <button className="rounded bg-graphite p-2" onClick={()=>{setSettings(false);toggleHud()}}>Hide HUD · H</button>}
-        <p className="text-xs leading-5">WASD / arrows · Move<br/>Shift · Sprint / Space · Jump<br/>Drag · Look / Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD</p>
+        <p className="text-xs leading-5">WASD / arrows · Move, or steer the truck<br/>Shift · Sprint / Space · Jump<br/>Enter or hold Alt · Drive / step out<br/>Drag · Look / Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD</p>
       </motion.section>}
     </div>
     <div>
       {!orbit && <>
-        <h1 className="text-[min(17vw,24vh)] leading-[.85] font-black tracking-[-.08em] italic">CITY<span className="text-electric">/</span><br/>SHIFT</h1>
-        <p className="my-[4vmin] text-lg">One district. A different perspective.</p>
+        <h1 className="text-[min(17vw,24vh)] leading-[.85] font-black tracking-[-.08em] italic">BLEU</h1>
+        <p className="my-[4vmin] text-lg">Walk the waterfront, the lawn, and the wheel.</p>
       </>}
       <button onClick={() => { setSettings(false); if (sound) chime(); change() }}
         className={`flex items-center gap-3 rounded px-4 py-3 font-bold ${orbit?'bg-midnight/85 text-xs hover:text-electric':'bg-active text-midnight hover:bg-cloud'}`}>
         {orbit ? <><ArrowLeft/> Main menu</> : <>Start exploring <ArrowRight/></>}
       </button>
       {orbit && <>
-        <p className="mt-2 w-fit rounded bg-midnight/85 p-2 text-xs pointer-coarse:hidden">M · Map / E · Inspect / H · HUD</p>
-        <div className="mt-2 hidden items-end justify-between pointer-coarse:flex">
-          <div className="relative size-28 touch-none rounded-full border border-white/20 bg-midnight/55"
+        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo</p>
+        <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? '  ·  Enter or hold Alt · Step out' : '  ·  Enter or hold Alt · Drive' : ''}</p>
+        <p className="touch-note mt-2 max-w-xs text-[10px] leading-4 text-cloud/80">Drag the stick to move. Drag the city to look around. Pinch to zoom.</p>
+        <div className="touch-controls mt-2 items-end justify-between gap-3">
+          <div className="pointer-events-auto relative size-28 touch-none rounded-full border border-white/20 bg-midnight/55"
+            aria-label="Move"
             onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); aim(event) }}
             onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) aim(event) }}
+            onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }}
             onLostPointerCapture={event => { stick.x = 0; stick.y = 0; event.currentTarget.style.setProperty('--x','0px'); event.currentTarget.style.setProperty('--y','0px') }}>
+            <span className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-[10px] tracking-widest text-cloud/80">MOVE</span>
             <span className="absolute top-8 left-8 size-12 rounded-full bg-cloud/85" style={{translate:'var(--x,0px) var(--y,0px)'}}/>
           </div>
-          {['ShiftLeft','Space'].map((code,i)=>
-            <button key={code} className="size-14 touch-none rounded-full bg-midnight/80 select-none"
-              onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId); inputs.add(code)}}
-              onLostPointerCapture={()=>inputs.delete(code)}>
-              {['Run','Jump'][i]}
-            </button>)}
+          <div className="pointer-events-auto flex items-end gap-2">
+            {(rideView.near || rideView.driving) && <button className="mb-3 h-14 rounded-full bg-active px-4 font-bold text-midnight"
+              onClick={toggleRide}>{rideView.driving ? 'Walk' : 'Drive'}</button>}
+            {['ShiftLeft','Space'].map((code,i)=>
+              <button key={code} className="size-14 touch-none rounded-full bg-midnight/80 text-xs select-none"
+                onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId); inputs.add(code)}}
+                onPointerUp={event=>{ if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }}
+                onPointerCancel={()=>inputs.delete(code)}
+                onLostPointerCapture={()=>inputs.delete(code)}>
+                {['Run','Jump'][i]}
+              </button>)}
+          </div>
         </div>
       </>}
     </div>

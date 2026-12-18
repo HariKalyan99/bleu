@@ -1,48 +1,42 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Player } from './Player'
+import { Drifter, drifterUrl } from './Drifter'
 import { Navigation } from './Navigation'
 import { character } from './controls'
+import { position } from './locations'
 import { useGLTF } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
-import { Object3D, InstancedMesh, Color } from 'three'
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { PCFSoftShadowMap, type DirectionalLight } from 'three'
 import { Flyover, type Phase } from './Flyover'
 import { Entry } from '../app/Entry'
-import { solids, crowns, lights } from './world/district'
-import { Road, Pedestrians } from './world/StreetLife'
-import { Traffic } from './world/Traffic'
 import { Beacons } from './Beacons'
+import { CityMap, cityUrl } from './world/CityMap'
 import { Atmosphere } from './world/Atmosphere'
-import { cityMood } from './world/mood'
 
 const compact = navigator.hardwareConcurrency <= 4 || matchMedia('(pointer: coarse)').matches
 
-function Batch({ foliage = false, lit = false }) {
-  const parts = lit ? lights : foliage ? crowns : solids
-  const mesh = useRef<InstancedMesh>(null)
-  useLayoutEffect(() => {
-    const block = new Object3D()
-    const city = mesh.current!
-    parts.forEach(([x,y,z,w,h,d,color], index) => {
-      block.position.set(x, y + h / 2, z)
-      block.scale.set(w,h,d)
-      block.updateMatrix()
-      city.setMatrixAt(index, block.matrix)
-      city.setColorAt(index, new Color(color))
-    })
-    city.computeBoundingSphere()
-    city.instanceMatrix.needsUpdate = true
-    if (city.instanceColor) city.instanceColor.needsUpdate = true
-  }, [parts])
+function Sun({ follow }: { follow: boolean }) {
+  const light = useRef<DirectionalLight>(null)
   useFrame(() => {
-    if (!lit || !mesh.current) return
-    const show = cityMood.dark > .62
-    if (mesh.current.visible !== show) mesh.current.visible = show
+    const sun = light.current
+    if (!sun) return
+    const x = follow ? position.x : 0
+    const z = follow ? position.z : 0
+    sun.position.set(x - 4.5, 8, z + 2.5)
+    sun.target.position.set(x, 0, z)
+    sun.target.updateMatrixWorld()
+    const cam = sun.shadow.camera
+    const span = follow ? 1.8 : 16
+    cam.left = -span
+    cam.right = span
+    cam.top = span
+    cam.bottom = -span
+    cam.near = 0.4
+    cam.far = follow ? 16 : 40
+    cam.updateProjectionMatrix()
   })
-  return <instancedMesh castShadow={!lit} receiveShadow={!lit} ref={mesh} args={[undefined, undefined, parts.length]}>
-    {foliage ? <icosahedronGeometry args={[.5,1]}/> : <boxGeometry />}
-    {lit ? <meshBasicMaterial toneMapped={false}/> : <meshStandardMaterial flatShading />}
-  </instancedMesh>
+  return <directionalLight ref={light} name="sun" castShadow intensity={3} color="#ffdab9"
+    shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} shadow-normalBias={0.008} />
 }
 
 function Ready({onReady}:{onReady:()=>void}) {
@@ -57,7 +51,7 @@ function Loading() {
     return ()=>clearTimeout(id)
   },[])
   return <div role="status" className="absolute bottom-12 z-30 rounded-lg bg-midnight/90 px-5 py-3 text-sm">
-    {slow ? <>Still loading. <button className="cursor-pointer text-electric" onClick={()=>location.reload()}>Reload district</button></> : 'Entering Downtown…'}
+    {slow ? <>Still loading. <button className="cursor-pointer text-electric" onClick={()=>location.reload()}>Reload city</button></> : 'Entering Bleu…'}
   </div>
 }
 
@@ -72,6 +66,9 @@ export default function Preview() {
   const [hidden,setHidden] = useState(false)
   const [night,setNight] = useState(false)
   const [rain,setRain] = useState(false)
+  const [mapShown,setMapShown] = useState(false)
+  const showMap = useCallback(() => setMapShown(true), [])
+  useEffect(() => { useGLTF.preload(cityUrl); useGLTF.preload(drifterUrl) }, [])
   useLayoutEffect(()=>{
     function key(e:KeyboardEvent) {
       if (orbit && e.code==='KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
@@ -81,26 +78,23 @@ export default function Preview() {
     return ()=>window.removeEventListener('keydown',key)
   },[orbit])
   return <>
-    <Canvas shadows={!compact} frameloop={orbit ? 'always' : 'demand'} dpr={[1, compact ? 1 : 1.5]}
-      gl={{ antialias: !compact }} camera={{ near:.01, position: [18, 19, 24], fov: 48 }}>
+    <Canvas shadows={{ type: PCFSoftShadowMap }} frameloop={mapShown || orbit ? 'always' : 'demand'} dpr={[1, compact ? 1 : 1.25]}
+      gl={{ antialias: !compact }} camera={{ near:.05, far: 2000, position: [12, 8.5, 11.5], fov: 48 }}>
       <color attach="background" args={[night?'#101932':'#ecb898']} />
-      <fog attach="fog" args={[night?'#243451':'#efbba1', 24, 76]} />
+      <fog attach="fog" args={[night?'#243451':'#efbba1', 8, 48]} />
       <Flyover phase={phase} reduced={reduced} finish={finish}/>
       <Atmosphere forcedNight={night} rain={rain && orbit} reduced={reduced} />
       <hemisphereLight name="sky" intensity={1.4} groundColor="#293854" />
-      <directionalLight name="sun" castShadow={!compact} position={[-18, 24, 12]} color="#ffdab9" intensity={3}
-        shadow-mapSize={[2048,2048]} shadow-normalBias={.012}
-        shadow-camera-left={-18} shadow-camera-right={18}
-        shadow-camera-top={18} shadow-camera-bottom={-18} />
-      <Road/>
-      <Batch />
-      <Batch foliage />
-      <Batch lit />
-      <Traffic reduced={reduced || !orbit} />
+      <Sun follow={orbit} />
+      <Suspense fallback={null}><CityMap onReady={showMap} reduced={reduced} /></Suspense>
       {orbit && <Suspense fallback={null}>
-        <Player/><Pedestrians compact={compact}/><Beacons/><Navigation hidden={hidden}/><Ready onReady={onReady}/>
+        <Drifter/>
+        <Player/>
+        <Beacons/>
+        <Navigation hidden={hidden}/><Ready onReady={onReady}/>
       </Suspense>}
     </Canvas>
+    {!mapShown && <div role="status" className="absolute inset-0 z-30 grid place-items-center bg-midnight text-sm">Loading Bleu…</div>}
     {busy && <Loading/>}
     <Entry busy={busy} orbit={orbit} reduced={reduced}
       hidden={hidden} toggleHud={()=>setHidden(!hidden)} night={night} toggleNight={()=>setNight(!night)}
@@ -108,7 +102,11 @@ export default function Preview() {
       toggleMotion={() => setReduced(!reduced)}
       change={() => {
         setReady(false)
-        if (!orbit) useGLTF.preload(character.url)
+        if (!orbit) {
+          useGLTF.preload(character.url)
+          useGLTF.preload(cityUrl)
+          useGLTF.preload(drifterUrl)
+        }
         setPhase(orbit ? 'intro' : 'entering')
       }} />
   </>
