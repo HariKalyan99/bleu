@@ -5,11 +5,20 @@ import { Box3, type AnimationAction, type Group } from 'three'
 import { FollowCamera, spawnZ, reach as defaultReach, pitch as defaultPitch } from './camera'
 import { obstacles, metresPerUnit } from './world/district'
 import { trafficBoxes } from './world/trafficBoxes'
+import { canWalk, cityActive, cityFit, foothold, groundAt, impact } from './world/cityCollision'
 
 import { character, inputs, stick } from './controls'
 import { position } from './locations'
+import { getRide, ride } from './ride'
 const keys = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space)$/
-function free(x:number,z:number) {
+function take(actions: Record<string, AnimationAction | null>, ...names: string[]) {
+  for (const name of names) {
+    const key = Object.keys(actions).find(item => item.toLowerCase() === name)
+    if (key && actions[key]) return actions[key]
+  }
+}
+function free(x:number,z:number,fromX:number,fromZ:number,y:number) {
+  if (cityActive()) return Math.abs(x) < 280 && Math.abs(z) < 200 && canWalk(fromX,fromZ,x,z,y)
   return Math.max(Math.abs(x),Math.abs(z)) < 11.85 &&
     !obstacles.some(([cx,,cz,w,,d]) => Math.abs(cx-x)<w/2+.055 && Math.abs(cz-z)<d/2+.055) &&
     !trafficBoxes.some(([cx,cz,w,d]) => Math.abs(cx-x)<w/2+.055 && Math.abs(cz-z)<d/2+.055)
@@ -27,10 +36,10 @@ export function Player() {
   useEffect(() => {
     const player = body.current!
     player.scale.setScalar(1)
-    player.updateWorldMatrix(true,true)
+    player.updateWorldMatrix(true, true)
     const bounds = new Box3().setFromObject(scene)
-    player.scale.setScalar(character.height / metresPerUnit / (bounds.max.y-bounds.min.y))
-    scene.traverse(obj => { obj.castShadow = true })
+    player.scale.setScalar(character.height / metresPerUnit / (bounds.max.y - bounds.min.y))
+    scene.traverse(obj => { obj.castShadow = true; obj.frustumCulled = false })
     let yaw = 0, pitch = defaultPitch, distance = defaultReach
     const touches = new Map<number,PointerEvent>()
     const span = () => {
@@ -107,10 +116,37 @@ export function Player() {
   },[camera,gl,scene])
 
   const follow = useRef(new FollowCamera())
+  const blocked = useRef(false)
+  const aboard = useRef(false)
   useFrame((_,delta) => {
     const dt = Math.min(delta,.05)
     const player = body.current!
     const p = player.position
+    if (ride.dismount) {
+      p.x = ride.dismount.x
+      p.z = ride.dismount.z
+      ride.dismount = null
+      altitude.current = 0
+      velocity.current = 0
+    }
+    if (getRide().driving) {
+      if (!aboard.current) camera.rotation.y = ride.yaw
+      aboard.current = true
+      scene.visible = false
+      p.x = ride.x
+      p.z = ride.z
+      const ground = cityActive() ? groundAt(p.x,p.z,p.y) : p.y
+      p.y = ground
+      const chase = ride.yaw - camera.rotation.y
+      camera.rotation.y += Math.atan2(Math.sin(chase), Math.cos(chase)) * (1 - Math.exp(-2.4 * dt))
+      follow.current.update(camera, p, Math.max(reach.current, 1.25), dt, 0.46)
+      position.x = p.x
+      position.z = p.z
+      position.yaw = ride.yaw
+      return
+    }
+    aboard.current = false
+    scene.visible = true
     const held = (a:string,b:string) => Number(inputs.has(a)||inputs.has(b))
     let right = held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
     let forward = held('KeyW','ArrowUp')-held('KeyS','ArrowDown')
@@ -122,30 +158,49 @@ export function Player() {
     const x = p.x-Math.sin(angle)*step, z = p.z-Math.cos(angle)*step
     const oldX = p.x, oldZ = p.z
     if (right || forward) {
-      if (free(x,p.z)) p.x = x
-      if (free(p.x,z)) p.z = z
-      const turn = angle+Math.PI-player.rotation.y
+      const openX = free(x,p.z,p.x,p.z,p.y)
+      const openZ = free(p.x,z,p.x,p.z,p.y)
+      if (openX) p.x = x
+      if (openZ) p.z = z
+      const hit = !openX || !openZ
+      if (hit && !blocked.current) impact.amount = 1
+      blocked.current = hit
+      const turn = angle+character.facing-player.rotation.y
       player.rotation.y += Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
-    }
+    } else blocked.current = false
     if (inputs.delete('Space') && !altitude.current) velocity.current = .51
     velocity.current -= 1.23*dt
     altitude.current = Math.max(0,altitude.current+velocity.current*dt)
     const sidewalk = [p.x,p.z].every(v=>Math.abs(v)>1.1 && Math.abs(v)<10)
-    const ground = sidewalk ? (p.x>1.7 && p.z>1.7 && p.x<9.4 && p.z<9.4 ? .066 : .04) : 0
+    const ground = cityActive() ? groundAt(p.x,p.z,p.y) : sidewalk ? (p.x>1.7 && p.z>1.7 && p.x<9.4 && p.z<9.4 ? .066 : .04) : 0
     p.y = ground+altitude.current
-    const action = actions[p.x===oldX && p.z===oldZ ? 'idle' : run ? 'run' : 'walk']
+    const back = foothold(p.x, p.z, p.y)
+    if (back) {
+      p.x = back.x
+      p.z = back.z
+      altitude.current = 0
+      velocity.current = 0
+      p.y = cityActive() ? groundAt(p.x, p.z, cityFit.deck) : cityFit.deck
+    }
+    const clips = {
+      idle: take(actions, 'idle', 'breath'),
+      walk: take(actions, 'walk', 'walking'),
+      run: take(actions, 'run', 'running') ?? take(actions, 'walk', 'walking'),
+    }
+    const action = clips[p.x===oldX && p.z===oldZ ? 'idle' : run ? 'run' : 'walk']
     if (action && action!==current.current) {
       current.current?.fadeOut(.18)
       action.reset().fadeIn(.18).play()
       current.current = action
     }
-    current.current?.setEffectiveTimeScale(action === actions.idle ? 1 : (run ? 1.15 : .7+.5*effort))
+    const pace = action === clips.idle ? 1 : run ? 1.05 : .85 + .2 * effort
+    current.current?.setEffectiveTimeScale(pace)
     player.visible = follow.current.update(camera,p,reach.current,dt)
     position.x = p.x
     position.z = p.z
     position.yaw = camera.rotation.y
   })
-  return <group ref={body} position={[0,0,spawnZ]} rotation={[0,Math.PI,0]}>
+  return <group ref={body} position={[0, cityFit.deck, spawnZ]} rotation={[0,character.facing,0]}>
     <primitive object={scene}/>
   </group>
 }

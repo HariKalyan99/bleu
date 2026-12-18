@@ -36,7 +36,7 @@ function Walker({index}:{index:number}) {
   const body = useRef<Group>(null)
   const speed = .15+index*.009
   useEffect(()=>{
-    const action = actions.walk
+    const action = actions.Walk ?? actions.walk
     action?.reset().setEffectiveTimeScale(speed/.2).play()
     return ()=>{ action?.stop() }
   },[actions,speed])

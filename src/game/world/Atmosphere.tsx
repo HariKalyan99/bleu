@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, Fog, InstancedMesh, Object3D, type DirectionalLight, type HemisphereLight } from 'three'
 import { cityMood } from './mood'
+import { cityView } from './cityCollision'
 
 const day = new Color('#ecb898')
 const dusk = new Color('#101932')
@@ -19,6 +20,8 @@ function paint(scene: { background: unknown; fog: unknown; getObjectByName: (nam
   cityMood.dark = amount
   scene.background.copy(day).lerp(dusk, amount)
   scene.fog.color.copy(fogDay).lerp(fogNight, amount)
+  scene.fog.near = cityView.wide ? 8 : 24
+  scene.fog.far = cityView.wide ? 48 : 76
   sun.intensity = 3 - amount * 2
   sun.color.copy(sunDay).lerp(sunNight, amount)
   sky.intensity = 1.4 - amount * .68

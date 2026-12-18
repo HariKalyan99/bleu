@@ -14,3 +14,13 @@ body {
   background: var(--color-midnight);
   color: var(--color-cloud);
 }
+
+.touch-controls,
+.touch-note { display: none; }
+
+@media (pointer: coarse), (hover: none), (max-width: 1200px) {
+  .touch-controls { display: flex; }
+  .touch-note { display: block; }
+  .key-hint { display: none; }
+  .city-map.docked { bottom: calc(5vmin + 8rem); }
+}

@@ -1,7 +1,8 @@
 export const locations = [
-  {name:'Central Crossing', x:0, z:0, description:'The junction of both downtown avenues. Head southeast for the park.'},
-  {name:'Park Fountain', x:5.55, z:4, description:'A reflecting pool at the meeting point of the park paths.'},
-  {name:'Glass Tower', x:1.5, z:-3.55, description:'The west entrance to the tallest tower in the district.'},
+  {name:'City Green', x:1.29, z:1.23, description:'The lawn in the middle of Bleu. Return here after the other stops.'},
+  {name:'Harbor', x:-5.78, z:6.75, description:'A boat moored along the south water.'},
+  {name:'Sky Blimp', x:-0.6, z:-7.18, description:'The blimp parked over the north side of the city.'},
+  {name:'The Wheel', x:4.45, z:2.21, description:'The wheel of fortune on the east side of town.'},
 ]
 
-export const position = { x:0, z:4, yaw:0 }
+export const position = { x:0, z:1, yaw:0 }

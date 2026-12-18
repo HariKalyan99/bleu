@@ -23,7 +23,7 @@ class SceneBoundary extends Component<{ children: ReactNode }> {
 export default function App() {
   return <main className="grid h-dvh place-items-center overflow-hidden">
     <SceneBoundary>
-      <Suspense fallback={<label>Loading district…<progress className="mt-3 block accent-electric" /></label>}>
+      <Suspense fallback={<label>Loading Bleu…<progress className="mt-3 block accent-electric" /></label>}>
         <Preview />
       </Suspense>
     </SceneBoundary>

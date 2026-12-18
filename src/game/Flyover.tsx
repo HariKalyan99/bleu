@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useLayoutEffect } from 'react'
 import gsap from 'gsap'
 import { eye, pitch, reach, spawnZ } from './camera'
+import { cityFit } from './world/cityCollision'
 
 export type Phase = 'intro' | 'entering' | 'orbit'
 
@@ -23,19 +24,24 @@ export function Flyover({ phase, reduced, finish }: {
           start.z*(1-t)+(spawnZ+reach*Math.cos(pitch))*t
         )
       } else {
-        camera.position.set(4+14*(1-t),7+12*(1-t),18+6*(1-t))
+        const k = cityFit.span / 96
+        camera.position.set((22+26*(1-t))*k, (16+18*(1-t))*k, (34+12*(1-t))*k)
       }
-      camera.lookAt(0, entering ? 2+(eye-2)*t : 2, entering ? spawnZ*t : 0)
+      camera.lookAt(0, entering ? 2+(eye-2)*t : 6*cityFit.span/96, entering ? spawnZ*t : 0)
       invalidate()
     }
     update()
+    if (entering) gsap.ticker.lagSmoothing(0)
     const tween = gsap.to(progress, {
       value: 1,
       duration: reduced ? 0 : entering ? 1.45 : 12,
       ease: entering ? 'power2.inOut' : 'power2.out',
       onUpdate: update, onComplete: entering ? finish : undefined,
     })
-    return () => { tween.kill() }
+    return () => {
+      tween.kill()
+      if (entering) gsap.ticker.lagSmoothing(500, 33)
+    }
   }, [camera, invalidate, phase, reduced, finish])
   return null
 }
