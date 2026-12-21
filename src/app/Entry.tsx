@@ -88,7 +88,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
       </>}
       <button onClick={() => { setSettings(false); if (sound) chime(); change() }}
         className={`flex items-center gap-3 rounded px-4 py-3 font-bold ${orbit?'bg-midnight/85 text-xs hover:text-electric':'bg-active text-midnight hover:bg-cloud'}`}>
-        {orbit ? <><ArrowLeft/> Main menu</> : <>Start exploring <ArrowRight/></>}
+        {orbit ? <><ArrowLeft/> Main menu</> : <>Begin <ArrowRight/></>}
       </button>
       {orbit && <>
         <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo</p>

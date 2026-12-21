@@ -8,6 +8,7 @@ import { useGLTF } from '@react-three/drei'
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PCFSoftShadowMap, type DirectionalLight } from 'three'
 import { Flyover, type Phase } from './Flyover'
+import { Opening } from './Opening'
 import { Entry } from '../app/Entry'
 import { Beacons } from './Beacons'
 import { CityMap, cityUrl } from './world/CityMap'
@@ -44,14 +45,16 @@ function Ready({onReady}:{onReady:()=>void}) {
   return null
 }
 
-function Loading() {
-  const [slow,setSlow] = useState(false)
-  useEffect(()=>{
-    const id = setTimeout(()=>setSlow(true),10000)
-    return ()=>clearTimeout(id)
-  },[])
-  return <div role="status" className="absolute bottom-12 z-30 rounded-lg bg-midnight/90 px-5 py-3 text-sm">
-    {slow ? <>Still loading. <button className="cursor-pointer text-electric" onClick={()=>location.reload()}>Reload city</button></> : 'Entering Bleu…'}
+function CityLoad({ slow }: { slow: boolean }) {
+  return <div role="status" className="absolute inset-0 z-30 grid place-items-center bg-midnight">
+    <div className="grid justify-items-center gap-4 px-6 text-center">
+      <p className="font-mono text-xs tracking-[0.35em] text-electric">BLEU</p>
+      <h1 className="text-[min(18vw,12vh)] leading-[.85] font-black tracking-[-.08em] italic">BLEU</h1>
+      <p className="text-sm text-cloud/80">{slow ? 'The city is taking longer than usual.' : 'The waterfront is coming into view.'}</p>
+      {slow
+        ? <button className="cursor-pointer rounded bg-active px-4 py-3 font-bold text-midnight" onClick={() => location.reload()}>Reload city</button>
+        : <progress className="h-1 w-48 accent-electric" />}
+    </div>
   </div>
 }
 
@@ -63,12 +66,24 @@ export default function Preview() {
   const [ready,setReady] = useState(false)
   const onReady = useCallback(()=>setReady(true),[])
   const busy = phase !== 'intro' && !ready
+  const opening = phase === 'entering' || busy
   const [hidden,setHidden] = useState(false)
   const [night,setNight] = useState(false)
   const [rain,setRain] = useState(false)
   const [mapShown,setMapShown] = useState(false)
+  const [slow,setSlow] = useState(false)
   const showMap = useCallback(() => setMapShown(true), [])
-  useEffect(() => { useGLTF.preload(cityUrl); useGLTF.preload(drifterUrl) }, [])
+  const skipOpening = useCallback(() => setPhase('orbit'), [])
+  useEffect(() => {
+    useGLTF.preload(cityUrl)
+    useGLTF.preload(drifterUrl)
+    useGLTF.preload(character.url)
+  }, [])
+  useEffect(() => {
+    if (mapShown) return
+    const id = window.setTimeout(() => setSlow(true), 10000)
+    return () => window.clearTimeout(id)
+  }, [mapShown])
   useLayoutEffect(()=>{
     function key(e:KeyboardEvent) {
       if (orbit && e.code==='KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
@@ -94,9 +109,9 @@ export default function Preview() {
         <Navigation hidden={hidden}/><Ready onReady={onReady}/>
       </Suspense>}
     </Canvas>
-    {!mapShown && <div role="status" className="absolute inset-0 z-30 grid place-items-center bg-midnight text-sm">Loading Bleu…</div>}
-    {busy && <Loading/>}
-    <Entry busy={busy} orbit={orbit} reduced={reduced}
+    {!mapShown && <CityLoad slow={slow} />}
+    {opening && mapShown && <Opening reduced={reduced} waiting={orbit && !ready} onSkip={skipOpening} />}
+    <Entry busy={busy || phase === 'entering'} orbit={orbit} reduced={reduced}
       hidden={hidden} toggleHud={()=>setHidden(!hidden)} night={night} toggleNight={()=>setNight(!night)}
       rain={rain} toggleRain={()=>setRain(!rain)}
       toggleMotion={() => setReduced(!reduced)}
