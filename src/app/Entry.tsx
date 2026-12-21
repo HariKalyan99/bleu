@@ -78,7 +78,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
         }}>Toggle fullscreen</button>}
         {error && <span role="alert" className="text-signal">Fullscreen unavailable in this window.</span>}
         {orbit && <button className="rounded bg-graphite p-2" onClick={()=>{setSettings(false);toggleHud()}}>Hide HUD · H</button>}
-        <p className="text-xs leading-5">WASD / arrows · Move, or steer the truck<br/>Shift · Sprint / Space · Jump<br/>Enter or hold Alt · Drive / step out<br/>Drag · Look / Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD</p>
+        <p className="text-xs leading-5">WASD / arrows · Move, or steer the truck<br/>Shift · Sprint / Space · Jump<br/>Enter or hold Alt · Drive / step out<br/>Mouse · Look while walking<br/>Click · Capture mouse<br/>Double-click or Esc · Show cursor<br/>Drag · Look / Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD</p>
       </motion.section>}
     </div>
     <div>
@@ -92,7 +92,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
       </button>
       {orbit && <>
         <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo</p>
-        <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? '  ·  Enter or hold Alt · Step out' : '  ·  Enter or hold Alt · Drive' : ''}</p>
+        <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">WASD · Walk · Mouse · Look · Esc · Cursor · M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? '  ·  Camera follows the truck · Enter or hold Alt · Step out' : '  ·  Enter or hold Alt · Drive' : ''}</p>
         <p className="touch-note mt-2 max-w-xs text-[10px] leading-4 text-cloud/80">Drag the stick to move. Drag the city to look around. Pinch to zoom.</p>
         <div className="touch-controls mt-2 items-end justify-between gap-3">
           <div className="pointer-events-auto relative size-28 touch-none rounded-full border border-white/20 bg-midnight/55"
