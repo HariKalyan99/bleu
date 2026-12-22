@@ -67,6 +67,32 @@ function landHits(x: number, z: number, y: number) {
   return hits
 }
 
+export type FootSurface = 'grass' | 'wood' | 'stone'
+
+function surfaceOf(hit: Intersection): FootSurface {
+  const material = (hit.object as Mesh).material
+  const named = Array.isArray(material) ? material[0] : material
+  const label = `${hit.object.name} ${named?.name ?? ''}`.toLowerCase()
+  if (/plank|wood|ship|timber|hatch|barrel/.test(label)) return 'wood'
+  if (/cobble|stone|brick|rock|cliff|gravel/.test(label)) return 'stone'
+  return 'grass'
+}
+
+export function groundSurface(x: number, z: number, y: number): FootSurface {
+  if (!target) return 'grass'
+  const hits = landHits(x, z, y)
+  let chosen: Intersection | null = null
+  let bestGap = 0.35
+  for (const hit of hits) {
+    const gap = Math.abs(hit.point.y - y)
+    if (gap <= bestGap) {
+      chosen = hit
+      bestGap = gap
+    }
+  }
+  return chosen ? surfaceOf(chosen) : 'grass'
+}
+
 export function groundAt(x: number, z: number, y: number) {
   if (!target) return y
   const hits = landHits(x, z, y)

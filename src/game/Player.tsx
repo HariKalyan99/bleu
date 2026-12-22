@@ -5,7 +5,8 @@ import { Box3, Vector3, type AnimationAction, type Group, type Object3D } from '
 import { FollowCamera, spawnZ, reach as defaultReach, pitch as defaultPitch } from './camera'
 import { obstacles, metresPerUnit } from './world/district'
 import { trafficBoxes } from './world/trafficBoxes'
-import { canWalk, cityActive, cityFit, foothold, groundAt, impact } from './world/cityCollision'
+import { canWalk, cityActive, cityFit, foothold, groundAt, groundSurface, impact } from './world/cityCollision'
+import { characterSteps, hushSteps } from './footstepAudio'
 
 import { character, inputs, look, stick } from './controls'
 import { position } from './locations'
@@ -210,6 +211,7 @@ export function Player() {
       velocity.current = 0
     }
     if (getRide().driving) {
+      hushSteps()
       if (!aboard.current) camera.rotation.y = ride.yaw
       aboard.current = true
       const horse = getRide().mount === 'horse'
@@ -300,6 +302,8 @@ export function Player() {
     }
     const pace = action === clips.idle ? 1 : run ? 1.05 : .85 + .2 * effort
     current.current?.setEffectiveTimeScale(pace)
+    const stepped = p.x !== oldX || p.z !== oldZ
+    characterSteps(stepped, !!run, altitude.current <= 0.01, effort, groundSurface(p.x, p.z, p.y))
     player.visible = follow.current.update(camera,p,reach.current,dt)
     position.x = p.x
     position.z = p.z
