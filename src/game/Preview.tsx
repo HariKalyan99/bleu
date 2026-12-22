@@ -12,6 +12,7 @@ import { Opening } from './Opening'
 import { Entry } from '../app/Entry'
 import { Beacons } from './Beacons'
 import { CityMap, cityUrl } from './world/CityMap'
+import { cityFit } from './world/cityCollision'
 import { Atmosphere } from './world/Atmosphere'
 import { Backdrop, backdropUrls } from './world/Backdrop'
 
@@ -28,13 +29,13 @@ function Sun({ follow }: { follow: boolean }) {
     sun.target.position.set(x, 0, z)
     sun.target.updateMatrixWorld()
     const cam = sun.shadow.camera
-    const span = follow ? 1.8 : 16
+    const span = follow ? 1.8 : Math.max(16, cityFit.span * 0.55)
     cam.left = -span
     cam.right = span
     cam.top = span
     cam.bottom = -span
     cam.near = 0.4
-    cam.far = follow ? 16 : 40
+    cam.far = follow ? 16 : Math.max(40, cityFit.span)
     cam.updateProjectionMatrix()
   })
   return <directionalLight ref={light} name="sun" castShadow intensity={3} color="#ffdab9"
@@ -51,7 +52,7 @@ function CityLoad({ slow }: { slow: boolean }) {
     <div className="grid justify-items-center gap-4 px-6 text-center">
       <p className="font-mono text-xs tracking-[0.35em] text-electric">BLEU</p>
       <h1 className="text-[min(18vw,12vh)] leading-[.85] font-black tracking-[-.08em] italic">BLEU</h1>
-      <p className="text-sm text-cloud/80">{slow ? 'The city is taking longer than usual.' : 'The waterfront is coming into view.'}</p>
+      <p className="text-sm text-cloud/80">{slow ? 'The fort is taking longer than usual.' : 'The fort is coming into view.'}</p>
       {slow
         ? <button className="cursor-pointer rounded bg-active px-4 py-3 font-bold text-midnight" onClick={() => location.reload()}>Reload city</button>
         : <progress className="h-1 w-48 accent-electric" />}
@@ -83,7 +84,7 @@ export default function Preview() {
   }, [])
   useEffect(() => {
     if (mapShown) return
-    const id = window.setTimeout(() => setSlow(true), 10000)
+    const id = window.setTimeout(() => setSlow(true), 20000)
     return () => window.clearTimeout(id)
   }, [mapShown])
   useLayoutEffect(()=>{

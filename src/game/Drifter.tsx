@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { Box3, Group, Object3D } from 'three'
+import { Box3, Group, Object3D, Vector3 } from 'three'
 import { inputs, stick } from './controls'
 import { position } from './locations'
 import { engineDrive, engineRev } from './engine'
@@ -23,14 +23,20 @@ export function Drifter() {
   const used = useRef(false)
   useLayoutEffect(() => {
     const node = holder.current
-    if (!node) return
+    const truck = body.current
+    if (!node || !truck) return
+    const yaw = truck.rotation.y
+    truck.rotation.y = 0
     node.scale.setScalar(1)
     node.position.y = 0
-    node.updateWorldMatrix(true, true)
-    const bounds = new Box3().setFromObject(scene)
-    const scale = 0.46 / Math.max(0.001, bounds.max.x - bounds.min.x)
+    truck.updateWorldMatrix(true, true)
+    const bounds = new Box3().setFromObject(node, true)
+    const origin = node.getWorldPosition(new Vector3())
+    const size = bounds.getSize(new Vector3())
+    const scale = 0.46 / Math.max(0.001, size.x)
     node.scale.setScalar(scale)
-    node.position.y = -bounds.min.y * scale
+    node.position.y = -(bounds.min.y - origin.y) * scale
+    truck.rotation.y = yaw
     const found: Object3D[] = []
     scene.traverse(obj => {
       obj.castShadow = true

@@ -26,7 +26,7 @@ export default function App() {
       <Suspense fallback={<section className="grid justify-items-center gap-4 px-6 text-center">
         <p className="font-mono text-xs tracking-[0.35em] text-electric">BLEU</p>
         <h1 className="text-5xl font-black tracking-[-.08em] italic">BLEU</h1>
-        <p className="text-sm text-cloud/80">The waterfront is coming into view.</p>
+        <p className="text-sm text-cloud/80">The fort is coming into view.</p>
         <progress className="h-1 w-48 accent-electric" />
       </section>}>
         <Preview />

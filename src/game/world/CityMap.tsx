@@ -6,7 +6,7 @@ import { metresPerUnit } from './district'
 import { attachCity, cityFit, cityView, detachCity } from './cityCollision'
 import { setCityChart } from './cityChart'
 
-export const cityUrl = '/world/district.glb'
+export const cityUrl = '/world/fort_royale.glb'
 
 export function CityMap({ onReady, reduced }: { onReady: () => void; reduced: boolean }) {
   const { scene, animations } = useGLTF(cityUrl)
@@ -25,18 +25,24 @@ export function CityMap({ onReady, reduced }: { onReady: () => void; reduced: bo
     const box = new Box3().setFromObject(scene)
     const center = box.getCenter(new Vector3())
     const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z)
-    let scale = 96 / span
+    let scale = 1
     const place = () => {
       scene.scale.setScalar(scale)
       scene.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale)
       scene.updateMatrixWorld(true)
     }
     place()
+    let doorHeight = 0
     let carHeight = 0
     scene.traverse(obj => {
-      if (obj.name === 'Car_Yellow_Wheels_0') carHeight = new Box3().setFromObject(obj).getSize(new Vector3()).y
+      if (!(obj instanceof Mesh)) return
+      const height = new Box3().setFromObject(obj).getSize(new Vector3()).y
+      if (obj.name.includes('OldDoubleDoor')) doorHeight = Math.max(doorHeight, height)
+      if (obj.name === 'Car_Yellow_Wheels_0') carHeight = height
     })
-    if (carHeight > 0) scale *= (1.55 / metresPerUnit) / carHeight
+    if (doorHeight > 0) scale *= (2.35 / metresPerUnit) / doorHeight
+    else if (carHeight > 0) scale = (96 / span) * ((1.55 / metresPerUnit) / carHeight)
+    else scale = 96 / span
     place()
     const fitted = new Box3().setFromObject(scene)
     cityFit.span = Math.max(fitted.max.x - fitted.min.x, fitted.max.z - fitted.min.z)
@@ -54,17 +60,19 @@ export function CityMap({ onReady, reduced }: { onReady: () => void; reduced: bo
         if (material instanceof MeshStandardMaterial && material.name === 'Highway') material.color.set('#8a94a2')
       }
     })
-    const probe = new Raycaster(new Vector3(0, 8, 1), new Vector3(0, -1, 0), 0, 12)
+    const probe = new Raycaster(new Vector3(0, 12, 1), new Vector3(0, -1, 0), 0, 24)
     const street = probe.intersectObject(scene, true).find(hit => {
-      if (hit.object.name.includes('Water') || !hit.face) return false
+      const material = (hit.object as Mesh).material
+      const named = Array.isArray(material) ? material[0] : material
+      if (hit.object.name.includes('Water') || named?.name?.toLowerCase().includes('water') || !hit.face) return false
       return hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y >= 0.55
     })
     if (street) cityFit.deck = street.point.y
     cityView.wide = true
     try {
       const half = cityFit.span / 2
-      const mapCamera = new OrthographicCamera(-half, half, half, -half, 0.1, 80)
-      mapCamera.position.set(0, 40, 0)
+      const mapCamera = new OrthographicCamera(-half, half, half, -half, 0.1, Math.max(80, cityFit.span * 2))
+      mapCamera.position.set(0, Math.max(40, cityFit.span), 0)
       mapCamera.up.set(0, 0, -1)
       mapCamera.lookAt(0, 0, 0)
       const shot = new WebGLRenderTarget(512, 512)

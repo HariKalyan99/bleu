@@ -84,14 +84,14 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
     <div>
       {!orbit && <>
         <h1 className="text-[min(17vw,24vh)] leading-[.85] font-black tracking-[-.08em] italic">BLEU</h1>
-        <p className="my-[4vmin] text-lg">Walk the waterfront, the lawn, and the wheel.</p>
+        <p className="my-[4vmin] text-lg">Walk the fort, the harbor, and the courtyard.</p>
       </>}
       <button onClick={() => { setSettings(false); if (sound) chime(); change() }}
         className={`flex items-center gap-3 rounded px-4 py-3 font-bold ${orbit?'bg-midnight/85 text-xs hover:text-electric':'bg-active text-midnight hover:bg-cloud'}`}>
         {orbit ? <><ArrowLeft/> Main menu</> : <>Begin <ArrowRight/></>}
       </button>
       {orbit && <>
-        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo<br/>Backdrop: Quaternius, CC0</p>
+        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map: Fort Royale by amogusstrikesback2, CC BY 4.0<br/>Character: Mixamo<br/>Backdrop: Quaternius, CC0</p>
         <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">Double-click · Look / M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? '  ·  Enter or hold Alt · Step out' : '  ·  Enter or hold Alt · Drive' : ''}</p>
         <p className="touch-note mt-2 max-w-xs text-[10px] leading-4 text-cloud/80">Drag the stick to move. Drag the city to look. Pinch to zoom.</p>
         <div className="touch-controls mt-2 items-end justify-between gap-3">

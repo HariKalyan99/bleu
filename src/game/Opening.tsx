@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import { OPENING_SECONDS } from './Flyover'
 
 const beats = [
-  { at: 0, kicker: 'A waterfront city', line: 'Bleu' },
-  { at: 1.7, kicker: 'North side', line: 'The blimp hangs over the rooftops.' },
-  { at: 3.4, kicker: 'South water', line: 'Boats wait along the harbor.' },
-  { at: 5.1, kicker: 'East side', line: 'Towers and bridges mark the far streets.' },
-  { at: 6.5, kicker: 'City Green', line: 'Scout the lawn, then the rest of town.' },
-  { at: 7.5, kicker: 'Arrive', line: 'Find the beacons. Report back to the green.' },
+  { at: 0, kicker: 'A pirate fort', line: 'Bleu' },
+  { at: 1.7, kicker: 'The galleon', line: 'A tall ship sits against the walls.' },
+  { at: 3.4, kicker: 'West water', line: 'Boats wait along the harbor.' },
+  { at: 5.1, kicker: 'North road', line: 'The iron gate opens onto the fort.' },
+  { at: 6.5, kicker: 'Courtyard', line: 'Scout the yard, then the rest of the fort.' },
+  { at: 7.5, kicker: 'Arrive', line: 'Find the beacons. Report back to the courtyard.' },
 ]
 
 export function Opening({ reduced, waiting, onSkip }: {
@@ -36,7 +36,7 @@ export function Opening({ reduced, waiting, onSkip }: {
   const current = waiting
     ? { kicker: 'Arriving', line: 'The streets of Bleu are opening.' }
     : reduced
-      ? { kicker: 'A waterfront city', line: 'Walk the harbor, the lawn, and the wheel.' }
+      ? { kicker: 'A pirate fort', line: 'Walk the harbor, the yard, and the gate.' }
       : beats[beat]
   return <motion.div role="dialog" aria-label="Opening" aria-live="polite"
     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

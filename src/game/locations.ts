@@ -1,8 +1,8 @@
 export const locations = [
-  {name:'City Green', x:1.29, z:1.23, description:'The lawn in the middle of Bleu. Return here after the other stops.'},
-  {name:'Harbor', x:-5.78, z:6.75, description:'A boat moored along the south water.'},
-  {name:'Sky Blimp', x:-0.6, z:-7.18, description:'The blimp parked over the north side of the city.'},
-  {name:'The Wheel', x:4.45, z:2.21, description:'The wheel of fortune on the east side of town.'},
+  {name:'Courtyard', x:-5.6, z:-3.0, description:'The grassy yard inside the fort walls.'},
+  {name:'Harbor', x:-9.5, z:-1.0, description:'The west shore facing the harbor ship.'},
+  {name:'Galleon', x:6.0, z:-3.8, description:'The tall ship grounded beside the fort.'},
+  {name:'Gate', x:3.4, z:9.2, description:'The iron gate on the north road.'},
 ]
 
 export const position = { x:0, z:1, yaw:0 }
