@@ -7,7 +7,7 @@ import { obstacles, metresPerUnit } from './world/district'
 import { trafficBoxes } from './world/trafficBoxes'
 import { canWalk, cityActive, cityFit, foothold, groundAt, impact } from './world/cityCollision'
 
-import { character, inputs, stick } from './controls'
+import { character, inputs, look, stick } from './controls'
 import { position } from './locations'
 import { getRide, ride } from './ride'
 const keys = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space)$/
@@ -40,7 +40,8 @@ export function Player() {
     const bounds = new Box3().setFromObject(scene)
     player.scale.setScalar(character.height / metresPerUnit / (bounds.max.y - bounds.min.y))
     scene.traverse(obj => { obj.castShadow = true; obj.frustumCulled = false })
-    let yaw = 0, pitch = defaultPitch, distance = defaultReach
+    camera.rotation.reorder('YXZ')
+    let yaw = camera.rotation.y, pitch = Math.min(1.15, Math.max(-.25, -camera.rotation.x || defaultPitch)), distance = defaultReach
     const touches = new Map<number,PointerEvent>()
     const span = () => {
       const [a,b] = touches.values()
@@ -49,7 +50,27 @@ export function Player() {
     let pointer = -1, x = 0, y = 0
     const canvas = gl.domElement
     canvas.classList.add('touch-none')
+    const aim = (dx: number, dy: number, mouse: boolean) => {
+      camera.rotation.reorder('YXZ')
+      yaw = camera.rotation.y
+      pitch = -camera.rotation.x
+      yaw -= dx * (mouse ? .0024 : .0085)
+      pitch = Math.min(1.15, Math.max(-.25, pitch + dy * (mouse ? .002 : .0065)))
+      camera.rotation.set(-pitch, yaw, 0, 'YXZ')
+    }
+    const releaseLook = () => {
+      look.active = false
+      canvas.style.cursor = ''
+      if (document.pointerLockElement === canvas) document.exitPointerLock()
+    }
+    const engageLook = () => {
+      look.active = true
+      canvas.style.cursor = 'none'
+      const locked = canvas.requestPointerLock()
+      if (locked && typeof locked.catch === 'function') locked.catch(() => {})
+    }
     const down = (e:PointerEvent) => {
+      if (e.pointerType === 'mouse') return
       if (touches.size >= 2) return
       touches.set(e.pointerId,e)
       pointer = e.pointerId
@@ -58,7 +79,7 @@ export function Player() {
       y = e.clientY
     }
     const move = (e:PointerEvent) => {
-      if (!touches.has(e.pointerId)) return
+      if (e.pointerType === 'mouse' || !touches.has(e.pointerId)) return
       if (touches.size===2) {
         const before = span()
         touches.set(e.pointerId,e)
@@ -68,19 +89,39 @@ export function Player() {
       }
       touches.set(e.pointerId,e)
       if (pointer !== e.pointerId) return
-      yaw -= (e.clientX-x)*.0085
-      pitch = Math.min(1.1,Math.max(.05,pitch+(e.clientY-y)*.0065))
+      aim(e.clientX-x, e.clientY-y, false)
       x = e.clientX
       y = e.clientY
-      camera.rotation.set(-pitch,yaw,0,'YXZ')
     }
     camera.rotation.set(-pitch,yaw,0,'YXZ')
     const up = (e:PointerEvent) => {
+      if (e.pointerType === 'mouse') return
       touches.delete(e.pointerId)
       const remaining = touches.values().next().value
       pointer = remaining?.pointerId ?? -1
       x = remaining?.clientX ?? 0
       y = remaining?.clientY ?? 0
+    }
+    const twice = (e: MouseEvent) => {
+      e.preventDefault()
+      if (look.active) releaseLook()
+      else engageLook()
+    }
+    const mouse = (e: MouseEvent) => {
+      if (!look.active) return
+      aim(e.movementX, e.movementY, true)
+    }
+    let locked = false
+    const lockChange = () => {
+      if (document.pointerLockElement === canvas) {
+        locked = true
+        look.active = true
+        canvas.style.cursor = 'none'
+        return
+      }
+      if (!locked) return
+      locked = false
+      releaseLook()
     }
     const zoom = (e:WheelEvent) => {
       distance = Math.min(1.5,Math.max(.45,distance+e.deltaY*.001))
@@ -93,12 +134,19 @@ export function Player() {
       if (e.type==='keyup') inputs.delete(e.code)
       else if (!e.repeat) inputs.add(e.code)
     }
-    const clear = () => inputs.clear()
+    const clear = () => {
+      inputs.clear()
+      releaseLook()
+    }
     window.addEventListener('keydown',key)
     window.addEventListener('keyup',key)
     window.addEventListener('blur',clear)
+    window.addEventListener('mousemove',mouse)
+    document.addEventListener('pointerlockchange',lockChange)
+    canvas.addEventListener('dblclick',twice)
     canvas.addEventListener('pointerdown',down)
     canvas.addEventListener('pointermove',move)
+    canvas.addEventListener('pointerup',up)
     canvas.addEventListener('lostpointercapture',up)
     canvas.addEventListener('wheel',zoom)
     return () => {
@@ -108,8 +156,12 @@ export function Player() {
       window.removeEventListener('keydown',key)
       window.removeEventListener('keyup',key)
       window.removeEventListener('blur',clear)
+      window.removeEventListener('mousemove',mouse)
+      document.removeEventListener('pointerlockchange',lockChange)
+      canvas.removeEventListener('dblclick',twice)
       canvas.removeEventListener('pointerdown',down)
       canvas.removeEventListener('pointermove',move)
+      canvas.removeEventListener('pointerup',up)
       canvas.removeEventListener('lostpointercapture',up)
       canvas.removeEventListener('wheel',zoom)
     }
@@ -137,8 +189,10 @@ export function Player() {
       p.z = ride.z
       const ground = cityActive() ? groundAt(p.x,p.z,p.y) : p.y
       p.y = ground
-      const chase = ride.yaw - camera.rotation.y
-      camera.rotation.y += Math.atan2(Math.sin(chase), Math.cos(chase)) * (1 - Math.exp(-2.4 * dt))
+      if (!look.active) {
+        const chase = ride.yaw - camera.rotation.y
+        camera.rotation.y += Math.atan2(Math.sin(chase), Math.cos(chase)) * (1 - Math.exp(-2.4 * dt))
+      }
       follow.current.update(camera, p, Math.max(reach.current, 1.25), dt, 0.46)
       position.x = p.x
       position.z = p.z
