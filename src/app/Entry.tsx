@@ -91,7 +91,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
         {orbit ? <><ArrowLeft/> Main menu</> : <>Begin <ArrowRight/></>}
       </button>
       {orbit && <>
-        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo</p>
+        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map by Mafer Luna, CC BY 4.0<br/>Character: Mixamo<br/>Backdrop: Quaternius, CC0</p>
         <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? '  ·  Enter or hold Alt · Step out' : '  ·  Enter or hold Alt · Drive' : ''}</p>
         <p className="touch-note mt-2 max-w-xs text-[10px] leading-4 text-cloud/80">Drag the stick to move. Drag the city to look around. Pinch to zoom.</p>
         <div className="touch-controls mt-2 items-end justify-between gap-3">

@@ -13,6 +13,7 @@ import { Entry } from '../app/Entry'
 import { Beacons } from './Beacons'
 import { CityMap, cityUrl } from './world/CityMap'
 import { Atmosphere } from './world/Atmosphere'
+import { Backdrop, backdropUrls } from './world/Backdrop'
 
 const compact = navigator.hardwareConcurrency <= 4 || matchMedia('(pointer: coarse)').matches
 
@@ -78,6 +79,7 @@ export default function Preview() {
     useGLTF.preload(cityUrl)
     useGLTF.preload(drifterUrl)
     useGLTF.preload(character.url)
+    Object.values(backdropUrls).forEach(url => useGLTF.preload(url))
   }, [])
   useEffect(() => {
     if (mapShown) return
@@ -101,7 +103,10 @@ export default function Preview() {
       <Atmosphere forcedNight={night} rain={rain && orbit} reduced={reduced} />
       <hemisphereLight name="sky" intensity={1.4} groundColor="#293854" />
       <Sun follow={orbit} />
-      <Suspense fallback={null}><CityMap onReady={showMap} reduced={reduced} /></Suspense>
+      <Suspense fallback={null}>
+        <CityMap onReady={showMap} reduced={reduced} />
+        <Backdrop />
+      </Suspense>
       {orbit && <Suspense fallback={null}>
         <Drifter/>
         <Player/>
