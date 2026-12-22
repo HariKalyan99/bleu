@@ -78,7 +78,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
         }}>Toggle fullscreen</button>}
         {error && <span role="alert" className="text-signal">Fullscreen unavailable in this window.</span>}
         {orbit && <button className="rounded bg-graphite p-2" onClick={()=>{setSettings(false);toggleHud()}}>Hide HUD · H</button>}
-        <p className="text-xs leading-5">WASD / arrows · Move, or steer the truck<br/>Shift · Sprint / Space · Jump<br/>Enter or hold Alt · Drive / step out<br/>Double-click · Look with the mouse<br/>Esc · Free the cursor / Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD</p>
+        <p className="text-xs leading-5">WASD / arrows · Move, or steer the truck<br/>Shift · Sprint / Space · Jump<br/>Enter or hold Alt · Drive / step out<br/><span className="mouse-help">Double-click · Look with the mouse<br/>Esc · Free the cursor / </span>Pinch or scroll · Zoom<br/>M · Map / E · Inspect / H · HUD<br/><span className="touch-note">Drag the stick to move. Drag the city to look. Pinch to zoom.</span></p>
       </motion.section>}
     </div>
     <div>

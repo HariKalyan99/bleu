@@ -49,6 +49,7 @@ export function Player() {
     }
     let pointer = -1, x = 0, y = 0
     const canvas = gl.domElement
+    const desktopLook = matchMedia('(pointer: fine) and (hover: hover)').matches
     canvas.classList.add('touch-none')
     const aim = (dx: number, dy: number, mouse: boolean) => {
       camera.rotation.reorder('YXZ')
@@ -64,6 +65,7 @@ export function Player() {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
     }
     const engageLook = () => {
+      if (!desktopLook) return
       look.active = true
       canvas.style.cursor = 'none'
       const locked = canvas.requestPointerLock()
@@ -141,9 +143,11 @@ export function Player() {
     window.addEventListener('keydown',key)
     window.addEventListener('keyup',key)
     window.addEventListener('blur',clear)
-    window.addEventListener('mousemove',mouse)
-    document.addEventListener('pointerlockchange',lockChange)
-    canvas.addEventListener('dblclick',twice)
+    if (desktopLook) {
+      window.addEventListener('mousemove',mouse)
+      document.addEventListener('pointerlockchange',lockChange)
+      canvas.addEventListener('dblclick',twice)
+    }
     canvas.addEventListener('pointerdown',down)
     canvas.addEventListener('pointermove',move)
     canvas.addEventListener('pointerup',up)
@@ -156,9 +160,11 @@ export function Player() {
       window.removeEventListener('keydown',key)
       window.removeEventListener('keyup',key)
       window.removeEventListener('blur',clear)
-      window.removeEventListener('mousemove',mouse)
-      document.removeEventListener('pointerlockchange',lockChange)
-      canvas.removeEventListener('dblclick',twice)
+      if (desktopLook) {
+        window.removeEventListener('mousemove',mouse)
+        document.removeEventListener('pointerlockchange',lockChange)
+        canvas.removeEventListener('dblclick',twice)
+      }
       canvas.removeEventListener('pointerdown',down)
       canvas.removeEventListener('pointermove',move)
       canvas.removeEventListener('pointerup',up)
