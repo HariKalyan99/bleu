@@ -1,0 +1,9 @@
+Character footstep recordings used in Bleu, cut into single steps.
+
+All source clips are from BigSoundBank and released as CC0 / public domain.
+https://bigsoundbank.com
+
+- grass-*.mp3 — Steps in the Grass, Slow, Joseph Sardin, sound 1253
+- grass-run-*.mp3 — Steps in the grass, quick, Joseph Sardin, sound 1254
+- wood-*.mp3 — Man Footsteps on the Wooden Floor, DavidGreck, sound 165
+- stone-*.mp3 — Step, Shoe on Stone Staircase, Joseph Sardin, sound 606
