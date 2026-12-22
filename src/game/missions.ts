@@ -1,13 +1,13 @@
 export const beacons = [
-  { id: 'green-lawn', x: 2.05, z: 2.1 },
-  { id: 'balloon-field', x: -4.11, z: -5.56 },
-  { id: 'quay', x: -2.1, z: 1.55 },
-  { id: 'garage', x: -6.81, z: -4.61 },
-  { id: 'wheel-gate', x: 3.56, z: 3.11 },
+  { id: 'courtyard', x: -5.4, z: -2.8 },
+  { id: 'harbor', x: -9.2, z: -0.8 },
+  { id: 'galleon', x: 5.8, z: -3.6 },
+  { id: 'gate', x: 3.2, z: 8.8 },
+  { id: 'road', x: -1.4, z: 0.6 },
 ]
 
 export type Progress = { visited: string[]; found: string[]; done: boolean }
-const key = 'cityshift-mafer'
+const key = 'cityshift-fort'
 const empty: Progress = { visited: [], found: [], done: false }
 let state = read()
 const listeners = new Set<() => void>()
@@ -52,5 +52,5 @@ export function objective(progress: Progress) {
   if (progress.done) return 'Circuit complete'
   if (progress.visited.length < 4) return `Scout Bleu · ${progress.visited.length}/4`
   if (progress.found.length < beacons.length) return `Recover beacons · ${progress.found.length}/${beacons.length}`
-  return 'Report to City Green'
+  return 'Report to the Courtyard'
 }

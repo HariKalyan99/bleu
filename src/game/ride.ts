@@ -1,7 +1,7 @@
 import { position } from './locations'
 import { canWalk, cityActive, groundAt } from './world/cityCollision'
 
-export const parked = { x: -4.95, z: -4.48, yaw: -Math.PI / 2 }
+export const parked = { x: -1.2, z: -0.2, yaw: 0 }
 export const ride = { x: parked.x, z: parked.z, yaw: parked.yaw, speed: 0, dismount: null as { x: number; z: number } | null }
 
 type View = { driving: boolean; near: boolean }

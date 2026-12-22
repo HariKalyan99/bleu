@@ -52,7 +52,7 @@ function onLand(hit: Intersection) {
   if (hit.object.name.includes('Water')) return false
   const material = (hit.object as Mesh).material
   const named = Array.isArray(material) ? material[0] : material
-  if (named?.name === 'Water') return false
+  if (named?.name === 'Water' || named?.name?.toLowerCase().includes('water')) return false
   if (!hit.face) return false
   normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)
   return normal.y >= 0.55
