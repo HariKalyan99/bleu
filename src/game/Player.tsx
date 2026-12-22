@@ -1,7 +1,7 @@
 import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
-import { Box3, type AnimationAction, type Group } from 'three'
+import { Box3, Vector3, type AnimationAction, type Group, type Object3D } from 'three'
 import { FollowCamera, spawnZ, reach as defaultReach, pitch as defaultPitch } from './camera'
 import { obstacles, metresPerUnit } from './world/district'
 import { trafficBoxes } from './world/trafficBoxes'
@@ -9,7 +9,29 @@ import { canWalk, cityActive, cityFit, foothold, groundAt, impact } from './worl
 
 import { character, inputs, look, stick } from './controls'
 import { position } from './locations'
+import { saddle } from './Horse'
 import { getRide, ride } from './ride'
+const seat = new Vector3()
+function ridePose(root: Object3D) {
+  const bend = (name: string, x: number, y: number, z: number) => {
+    const bone = root.getObjectByName(name)
+    if (!bone) return
+    bone.rotation.x += x
+    bone.rotation.y += y
+    bone.rotation.z += z
+  }
+  bend('mixamorigSpine', -0.08, 0, 0)
+  bend('mixamorigLeftUpLeg', -1.0, 0, -1.35)
+  bend('mixamorigRightUpLeg', -1.15, 0, -0.25)
+  bend('mixamorigLeftLeg', 0.7, 0, 0)
+  bend('mixamorigRightLeg', 0.85, 0, 0)
+  bend('mixamorigLeftFoot', -0.3, 0, 0.12)
+  bend('mixamorigRightFoot', -0.3, 0, -0.12)
+  bend('mixamorigLeftArm', 0.05, -0.55, -0.2)
+  bend('mixamorigRightArm', 0.2, 0.7, -0.15)
+  bend('mixamorigLeftForeArm', -0.45, 0.15, 0)
+  bend('mixamorigRightForeArm', 0.4, -0.1, 0)
+}
 const keys = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space)$/
 function take(actions: Record<string, AnimationAction | null>, ...names: string[]) {
   for (const name of names) {
@@ -190,18 +212,41 @@ export function Player() {
     if (getRide().driving) {
       if (!aboard.current) camera.rotation.y = ride.yaw
       aboard.current = true
-      scene.visible = false
-      p.x = ride.x
-      p.z = ride.z
-      const ground = cityActive() ? groundAt(p.x,p.z,p.y) : p.y
-      p.y = ground
+      const horse = getRide().mount === 'horse'
       if (!look.active) {
         const chase = ride.yaw - camera.rotation.y
         camera.rotation.y += Math.atan2(Math.sin(chase), Math.cos(chase)) * (1 - Math.exp(-2.4 * dt))
       }
-      follow.current.update(camera, p, Math.max(reach.current, 1.25), dt, 0.46)
-      position.x = p.x
-      position.z = p.z
+      if (horse) {
+        scene.visible = true
+        const idle = take(actions, 'idle', 'breath')
+        if (idle && !idle.isRunning()) {
+          idle.reset().play()
+          current.current = idle
+        }
+        ridePose(scene)
+        player.rotation.y = ride.yaw
+        p.set(saddle.x, saddle.y, saddle.z)
+        player.updateWorldMatrix(true, true)
+        const hips = scene.getObjectByName('mixamorigHips')
+        if (hips) {
+          hips.getWorldPosition(seat)
+          p.x += saddle.x - seat.x
+          p.y += saddle.y - seat.y
+          p.z += saddle.z - seat.z
+        }
+        seat.set(saddle.x, saddle.y + 0.1, saddle.z)
+        player.visible = follow.current.update(camera, seat, Math.max(reach.current, 1.55), dt, 0.22)
+      } else {
+        scene.visible = false
+        p.x = ride.x
+        p.z = ride.z
+        const ground = cityActive() ? groundAt(p.x,p.z,p.y) : p.y
+        p.y = ground
+        follow.current.update(camera, p, Math.max(reach.current, 1.25), dt, 0.46)
+      }
+      position.x = ride.x
+      position.z = ride.z
       position.yaw = ride.yaw
       return
     }
