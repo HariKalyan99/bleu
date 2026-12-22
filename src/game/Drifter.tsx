@@ -3,9 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Box3, Group, Object3D, Vector3 } from 'three'
 import { inputs, stick } from './controls'
-import { position } from './locations'
 import { engineDrive, engineRev } from './engine'
-import { getRide, markNear, ride, subscribeRide, toggleRide } from './ride'
+import { getRide, poseOf, refreshNear, ride, subscribeRide, toggleRide } from './ride'
 import { canWalk, cityActive, cityFit, foothold, groundAt, impact } from './world/cityCollision'
 import { metresPerUnit } from './world/district'
 
@@ -49,7 +48,7 @@ export function Drifter() {
   }, [scene])
 
   useEffect(() => {
-    const sync = () => engineDrive(getRide().driving)
+    const sync = () => engineDrive(getRide().driving && getRide().mount === 'car')
     sync()
     const unsubscribe = subscribeRide(sync)
     return () => {
@@ -88,7 +87,7 @@ export function Drifter() {
       used.current = true
       toggleRide()
     }
-    const driving = getRide().driving
+    const driving = getRide().driving && getRide().mount === 'car'
     const groundY = truck.position.y || cityFit.deck
     if (driving) {
       const throttle = (inputs.has('KeyW') || inputs.has('ArrowUp') ? 1 : 0) - (inputs.has('KeyS') || inputs.has('ArrowDown') ? 1 : 0) || stick.y
@@ -118,7 +117,8 @@ export function Drifter() {
       wheels.current.forEach((wheel, index) => { wheel.rotation.z = baseSpin.current[index] + spun.current })
       engineRev(ride.speed)
     }
-    let ground = cityActive() ? groundAt(ride.x, ride.z, groundY) : cityFit.deck
+    const pose = poseOf('car')
+    let ground = cityActive() ? groundAt(pose.x, pose.z, groundY) : cityFit.deck
     if (driving) {
       const back = foothold(ride.x, ride.z, ground)
       if (back) {
@@ -127,10 +127,13 @@ export function Drifter() {
         ride.speed = 0
         ground = cityActive() ? groundAt(ride.x, ride.z, cityFit.deck) : cityFit.deck
       }
+      pose.x = ride.x
+      pose.z = ride.z
+      pose.yaw = ride.yaw
     }
-    truck.position.set(ride.x, ground, ride.z)
-    truck.rotation.y = ride.yaw + Math.PI / 2
-    markNear(Math.hypot(ride.x - position.x, ride.z - position.z) < (driving ? 1.4 : 0.7))
+    truck.position.set(pose.x, ground, pose.z)
+    truck.rotation.y = pose.yaw + Math.PI / 2
+    refreshNear()
   })
 
   return <group ref={body} position={[ride.x, cityFit.deck, ride.z]}>

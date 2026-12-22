@@ -1,0 +1,11 @@
+Horse recordings used in Bleu, trimmed for the game.
+
+All clips are from BigSoundBank and released as CC0 / public domain.
+https://bigsoundbank.com
+
+- walk.mp3 — Horse Walking on a Path, Joseph Sardin, sound 1854
+- gallop.mp3 — Horse gallop, passage, tall grass, Joseph Sardin, sound 1851
+- neigh.mp3 — Horse neighing #5, sound 1541
+- neigh-long.mp3 — Horse Neighing #3, Joseph Sardin, sound 863
+- snort.mp3 — Breath of a horse #2, Denis Chardonnet, sound 286
+- land.mp3 — short hoof excerpt from Horse Walking on a Path, sound 1854

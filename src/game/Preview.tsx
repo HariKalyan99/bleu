@@ -1,6 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Player } from './Player'
 import { Drifter, drifterUrl } from './Drifter'
+import { Horse, horseUrl } from './Horse'
 import { Navigation } from './Navigation'
 import { character } from './controls'
 import { position } from './locations'
@@ -79,6 +80,7 @@ export default function Preview() {
   useEffect(() => {
     useGLTF.preload(cityUrl)
     useGLTF.preload(drifterUrl)
+    useGLTF.preload(horseUrl)
     useGLTF.preload(character.url)
     Object.values(backdropUrls).forEach(url => useGLTF.preload(url))
   }, [])
@@ -110,6 +112,7 @@ export default function Preview() {
       </Suspense>
       {orbit && <Suspense fallback={null}>
         <Drifter/>
+        <Horse/>
         <Player/>
         <Beacons/>
         <Navigation hidden={hidden}/><Ready onReady={onReady}/>
@@ -127,6 +130,7 @@ export default function Preview() {
           useGLTF.preload(character.url)
           useGLTF.preload(cityUrl)
           useGLTF.preload(drifterUrl)
+          useGLTF.preload(horseUrl)
         }
         setPhase(orbit ? 'intro' : 'entering')
       }} />

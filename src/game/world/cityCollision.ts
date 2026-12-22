@@ -101,7 +101,7 @@ function wall(travel: number) {
   return normal.y < 0.5
 }
 
-export function canWalk(x0: number, z0: number, x: number, z: number, y: number) {
+export function canWalk(x0: number, z0: number, x: number, z: number, y: number, air = 0) {
   if (!target) return true
   dir.set(x - x0, 0, z - z0)
   const distance = dir.length()
@@ -111,7 +111,7 @@ export function canWalk(x0: number, z0: number, x: number, z: number, y: number)
   const reach = distance + 0.05
   for (const lift of [0.06, 0.14]) {
     for (const offset of [0, 0.04, -0.04]) {
-      origin.set(x0, y + lift, z0).addScaledVector(side, offset)
+      origin.set(x0, y + air + lift, z0).addScaledVector(side, offset)
       ray.set(origin, dir)
       ray.far = reach
       if (wall(reach)) return false
