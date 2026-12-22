@@ -17,6 +17,11 @@ body {
 
 .touch-controls,
 .touch-note { display: none; }
+.mouse-help { display: none; }
+
+@media (pointer: fine) and (hover: hover) {
+  .mouse-help { display: inline; }
+}
 
 @media (pointer: coarse), (hover: none), (max-width: 1200px) {
   .touch-controls { display: flex; }
