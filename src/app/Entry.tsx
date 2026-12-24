@@ -91,8 +91,8 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
         {orbit ? <><ArrowLeft/> Main menu</> : <>Begin <ArrowRight/></>}
       </button>
       {orbit && <>
-        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map: Fort Royale by amogusstrikesback2, CC BY 4.0<br/>Character: Mixamo<br/>Horse: kenchoo, CC BY-NC-SA 4.0<br/>Horse sounds: BigSoundBank, CC0<br/>Footsteps: BigSoundBank, CC0<br/>Backdrop: Quaternius, CC0</p>
-        <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">Double-click · Look / M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? `  ·  Enter or hold Alt · Step out${rideView.mount === 'horse' ? ' / Space · Jump' : ''}` : `  ·  Enter or hold Alt · ${rideView.mount === 'horse' ? 'Ride' : 'Drive'}` : ''}</p>
+        <p className="mt-2 max-w-sm text-[10px] leading-4 text-muted">Map: Fort Royale by amogusstrikesback2, CC BY 4.0<br/>Character: Mixamo<br/>Horse: kenchoo, CC BY-NC-SA 4.0<br/>Horse sounds: BigSoundBank, CC0<br/>Footsteps: BigSoundBank, CC0<br/>Water: BigSoundBank, CC0<br/>Swim and boat motor: Freesound, CC0<br/>Boat: Firdaus Sahak, CC BY 4.0<br/>Backdrop: Quaternius, CC0</p>
+        <p className="key-hint mt-2 w-fit rounded bg-midnight/85 p-2 text-xs">Double-click · Look / M · Map / E · Inspect / H · HUD{rideView.near || rideView.driving ? rideView.driving ? `  ·  Enter or hold Alt · Step out${rideView.mount === 'horse' ? ' / Space · Jump' : ''}` : `  ·  Enter or hold Alt · ${rideView.mount === 'horse' ? 'Ride' : rideView.mount === 'boat' ? 'Board' : 'Drive'}` : ''}</p>
         <p className="touch-note mt-2 max-w-xs text-[10px] leading-4 text-cloud/80">Drag the stick to move. Drag the city to look. Pinch to zoom.</p>
         <div className="touch-controls mt-2 items-end justify-between gap-3">
           <div className="pointer-events-auto relative size-28 touch-none rounded-full border border-white/20 bg-midnight/55"
@@ -106,7 +106,7 @@ export function Entry({ orbit, reduced, toggleMotion, change, busy, hidden, togg
           </div>
           <div className="pointer-events-auto flex items-end gap-2">
             {(rideView.near || rideView.driving) && <button className="mb-3 h-14 rounded-full bg-active px-4 font-bold text-midnight"
-              onClick={toggleRide}>{rideView.driving ? 'Walk' : rideView.mount === 'horse' ? 'Ride' : 'Drive'}</button>}
+              onClick={toggleRide}>{rideView.driving ? 'Walk' : rideView.mount === 'horse' ? 'Ride' : rideView.mount === 'boat' ? 'Board' : 'Drive'}</button>}
             {['ShiftLeft','Space'].map((code,i)=>
               <button key={code} className="size-14 touch-none rounded-full bg-midnight/80 text-xs select-none"
                 onPointerDown={event=>{event.currentTarget.setPointerCapture(event.pointerId); inputs.add(code)}}

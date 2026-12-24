@@ -8,6 +8,7 @@ import { beacons, getProgress, markDone, markVisited, objective, subscribe } fro
 import { metresPerUnit, obstacles } from './world/district'
 import { cityActive, cityFit, groundAt } from './world/cityCollision'
 import { cityChart, subscribeChart } from './world/cityChart'
+import { getShipPhase, shipHint, subscribeShip } from './shipRoute'
 
 const buildings = obstacles.filter(p=>p[4]>1).map(([x,y,z,w,h,d]) =>
   new Box3(new Vector3(x-w/2,y,z-d/2),new Vector3(x+w/2,y+h,z+d/2)))
@@ -55,6 +56,8 @@ function Marker({place,active,select}:{place:Place;active:boolean;select:()=>voi
 export function Navigation({hidden}:{hidden:boolean}) {
   const progress = useSyncExternalStore(subscribe, getProgress)
   const chart = useSyncExternalStore(subscribeChart, () => cityChart.url)
+  const ship = useSyncExternalStore(subscribeShip, getShipPhase)
+  const shipLine = shipHint(ship)
   const [notice,setNotice] = useState('')
   useEffect(()=>{
     if (!notice) return
@@ -125,6 +128,7 @@ export function Navigation({hidden}:{hidden:boolean}) {
         <span className="text-active">{objective(progress)}</span>
       </p>
       {notice && <p role="status" className="absolute bottom-[25%] left-1/2 -translate-x-1/2 rounded border-l-2 border-active bg-midnight/95 px-4 py-2 text-sm whitespace-nowrap text-active">{notice}</p>}
+      {shipLine && <p role="status" className="absolute top-[calc(5vmin+52px)] left-1/2 w-[min(90vw,28rem)] -translate-x-1/2 rounded bg-midnight/90 px-4 py-2 text-center text-xs leading-5 text-cloud">{shipLine}</p>}
       <aside className={`city-map pointer-events-auto absolute rounded-xl border border-white/20 bg-midnight/90 p-2 text-xs ${expanded?'top-1/2 left-1/2 w-[min(80vw,68dvh)] -translate-1/2':'docked right-[3vmin] bottom-[16vmin] w-[clamp(126px,21vmin,210px)]'}`}>
         <svg ref={map} viewBox="-12 -12 24 24" className="aspect-square w-full bg-graphite">
           <rect x={-cityFit.span / 2} y={-cityFit.span / 2} width={cityFit.span} height={cityFit.span} fill="#2a3340"/>

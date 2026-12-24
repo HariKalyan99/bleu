@@ -5,12 +5,15 @@ import { Box3, Vector3, type AnimationAction, type Group, type Object3D } from '
 import { FollowCamera, spawnZ, reach as defaultReach, pitch as defaultPitch } from './camera'
 import { obstacles, metresPerUnit } from './world/district'
 import { trafficBoxes } from './world/trafficBoxes'
-import { canWalk, cityActive, cityFit, foothold, groundAt, groundSurface, impact } from './world/cityCollision'
+import { canWalk, cityActive, cityFit, foothold, groundAt, groundSurface, impact, inSea, sea, swimHeight, swimmingAt } from './world/cityCollision'
+import { noteShip } from './shipRoute'
 import { characterSteps, hushSteps } from './footstepAudio'
+import { noteWater } from './seaAudio'
 
 import { character, inputs, look, stick } from './controls'
 import { position } from './locations'
 import { saddle } from './Horse'
+import { boatSeat } from './Boat'
 import { getRide, ride } from './ride'
 const seat = new Vector3()
 function ridePose(root: Object3D) {
@@ -33,6 +36,42 @@ function ridePose(root: Object3D) {
   bend('mixamorigLeftForeArm', -0.45, 0.15, 0)
   bend('mixamorigRightForeArm', 0.4, -0.1, 0)
 }
+function swimPose(root: Object3D, stroke: number, effort: number) {
+  const bend = (name: string, x: number, y: number, z: number) => {
+    const bone = root.getObjectByName(name)
+    if (!bone) return
+    bone.rotation.x += x
+    bone.rotation.y += y
+    bone.rotation.z += z
+  }
+  const pull = Math.sin(stroke)
+  const kick = Math.sin(stroke * 2.1)
+  if (effort > 0.08) {
+    bend('mixamorigSpine', 0.18, pull * 0.12, 0)
+    bend('mixamorigSpine1', 0.08, 0, 0)
+    bend('mixamorigNeck', -0.72, 0, 0)
+    bend('mixamorigHead', -0.32, 0, 0)
+    bend('mixamorigLeftArm', -1.35 + pull * 0.85, -0.15, -0.35)
+    bend('mixamorigRightArm', -1.35 - pull * 0.85, 0.15, 0.35)
+    bend('mixamorigLeftForeArm', -0.55 - Math.max(0, pull) * 0.45, 0.1, 0)
+    bend('mixamorigRightForeArm', -0.55 - Math.max(0, -pull) * 0.45, -0.1, 0)
+    bend('mixamorigLeftUpLeg', 0.15 + kick * 0.28, 0, 0.06)
+    bend('mixamorigRightUpLeg', 0.15 - kick * 0.28, 0, -0.06)
+    bend('mixamorigLeftLeg', 0.2 + Math.max(0, kick) * 0.25, 0, 0)
+    bend('mixamorigRightLeg', 0.2 + Math.max(0, -kick) * 0.25, 0, 0)
+  } else {
+    bend('mixamorigSpine', 0.12, 0, 0)
+    bend('mixamorigNeck', -0.2, 0, 0)
+    bend('mixamorigLeftArm', -0.35, 0, -0.85 + Math.sin(stroke * 0.7) * 0.25)
+    bend('mixamorigRightArm', -0.35, 0, 0.85 - Math.sin(stroke * 0.7) * 0.25)
+    bend('mixamorigLeftForeArm', -0.7, 0.15, 0)
+    bend('mixamorigRightForeArm', -0.7, -0.15, 0)
+    bend('mixamorigLeftUpLeg', 0.25 + kick * 0.12, 0, 0.18)
+    bend('mixamorigRightUpLeg', 0.25 - kick * 0.12, 0, -0.18)
+    bend('mixamorigLeftLeg', 0.35, 0, 0)
+    bend('mixamorigRightLeg', 0.35, 0, 0)
+  }
+}
 const keys = /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space)$/
 function take(actions: Record<string, AnimationAction | null>, ...names: string[]) {
   for (const name of names) {
@@ -41,7 +80,7 @@ function take(actions: Record<string, AnimationAction | null>, ...names: string[
   }
 }
 function free(x:number,z:number,fromX:number,fromZ:number,y:number) {
-  if (cityActive()) return Math.abs(x) < 280 && Math.abs(z) < 200 && canWalk(fromX,fromZ,x,z,y)
+  if (cityActive()) return canWalk(fromX,fromZ,x,z,y,0,true,true)
   return Math.max(Math.abs(x),Math.abs(z)) < 11.85 &&
     !obstacles.some(([cx,,cz,w,,d]) => Math.abs(cx-x)<w/2+.055 && Math.abs(cz-z)<d/2+.055) &&
     !trafficBoxes.some(([cx,cz,w,d]) => Math.abs(cx-x)<w/2+.055 && Math.abs(cz-z)<d/2+.055)
@@ -199,6 +238,7 @@ export function Player() {
   const follow = useRef(new FollowCamera())
   const blocked = useRef(false)
   const aboard = useRef(false)
+  const swimPitch = useRef(0)
   useFrame((_,delta) => {
     const dt = Math.min(delta,.05)
     const player = body.current!
@@ -211,15 +251,19 @@ export function Player() {
       velocity.current = 0
     }
     if (getRide().driving) {
+      swimPitch.current = 0
+      player.rotation.x = 0
+      scene.position.set(0, 0, 0)
       hushSteps()
       if (!aboard.current) camera.rotation.y = ride.yaw
       aboard.current = true
       const horse = getRide().mount === 'horse'
+      const boat = getRide().mount === 'boat'
       if (!look.active) {
         const chase = ride.yaw - camera.rotation.y
         camera.rotation.y += Math.atan2(Math.sin(chase), Math.cos(chase)) * (1 - Math.exp(-2.4 * dt))
       }
-      if (horse) {
+      if (horse || boat) {
         scene.visible = true
         const idle = take(actions, 'idle', 'breath')
         if (idle && !idle.isRunning()) {
@@ -228,17 +272,18 @@ export function Player() {
         }
         ridePose(scene)
         player.rotation.y = ride.yaw
-        p.set(saddle.x, saddle.y, saddle.z)
+        const mount = boat ? boatSeat : saddle
+        p.set(mount.x, mount.y, mount.z)
         player.updateWorldMatrix(true, true)
         const hips = scene.getObjectByName('mixamorigHips')
         if (hips) {
           hips.getWorldPosition(seat)
-          p.x += saddle.x - seat.x
-          p.y += saddle.y - seat.y
-          p.z += saddle.z - seat.z
+          p.x += mount.x - seat.x
+          p.y += mount.y - seat.y
+          p.z += mount.z - seat.z
         }
-        seat.set(saddle.x, saddle.y + 0.1, saddle.z)
-        player.visible = follow.current.update(camera, seat, Math.max(reach.current, 1.55), dt, 0.22)
+        seat.set(mount.x, mount.y + 0.1, mount.z)
+        player.visible = follow.current.update(camera, seat, Math.max(reach.current, boat ? 1.7 : 1.55), dt, boat ? 0.34 : 0.22)
       } else {
         scene.visible = false
         p.x = ride.x
@@ -250,6 +295,7 @@ export function Player() {
       position.x = ride.x
       position.z = ride.z
       position.yaw = ride.yaw
+      noteWater(false, false, 0, p.y, false)
       return
     }
     aboard.current = false
@@ -261,7 +307,8 @@ export function Player() {
     const run = held('ShiftLeft','ShiftRight')
     const effort = Math.min(1, Math.hypot(right, forward))
     const angle = camera.rotation.y + Math.atan2(-right,forward)
-    const step = (run ? 5 : 1.8)*effort*dt/metresPerUnit
+    const swimming = cityActive() && swimmingAt(p.x, p.z, p.y)
+    const step = (swimming ? (run ? 2.4 : 1.25) : run ? 5 : 1.8)*effort*dt/metresPerUnit
     const x = p.x-Math.sin(angle)*step, z = p.z-Math.cos(angle)*step
     const oldX = p.x, oldZ = p.z
     if (right || forward) {
@@ -275,12 +322,15 @@ export function Player() {
       const turn = angle+character.facing-player.rotation.y
       player.rotation.y += Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
     } else blocked.current = false
-    if (inputs.delete('Space') && !altitude.current) velocity.current = .51
+    if (inputs.delete('Space') && !altitude.current && !swimming) velocity.current = .51
     velocity.current -= 1.23*dt
     altitude.current = Math.max(0,altitude.current+velocity.current*dt)
     const sidewalk = [p.x,p.z].every(v=>Math.abs(v)>1.1 && Math.abs(v)<10)
     const ground = cityActive() ? groundAt(p.x,p.z,p.y) : sidewalk ? (p.x>1.7 && p.z>1.7 && p.x<9.4 && p.z<9.4 ? .066 : .04) : 0
-    p.y = ground+altitude.current
+    const floating = cityActive() && swimmingAt(p.x, p.z, ground)
+    const water = floating ? (swimHeight(p.x, p.z) ?? ground) : ground
+    const stroking = floating && effort > 0.08
+    p.y = (floating ? water + (stroking ? 0.16 : 0.12) : ground)+altitude.current
     const back = foothold(p.x, p.z, p.y)
     if (back) {
       p.x = back.x
@@ -294,7 +344,7 @@ export function Player() {
       walk: take(actions, 'walk', 'walking'),
       run: take(actions, 'run', 'running') ?? take(actions, 'walk', 'walking'),
     }
-    const action = clips[p.x===oldX && p.z===oldZ ? 'idle' : run ? 'run' : 'walk']
+    const action = clips[floating ? 'idle' : p.x===oldX && p.z===oldZ ? 'idle' : run ? 'run' : 'walk']
     if (action && action!==current.current) {
       current.current?.fadeOut(.18)
       action.reset().fadeIn(.18).play()
@@ -302,8 +352,19 @@ export function Player() {
     }
     const pace = action === clips.idle ? 1 : run ? 1.05 : .85 + .2 * effort
     current.current?.setEffectiveTimeScale(pace)
+    const pitchGoal = floating ? (stroking ? -1.08 : -0.08) : 0
+    swimPitch.current += (pitchGoal - swimPitch.current) * (1 - Math.exp(-7 * dt))
+    player.rotation.order = 'YXZ'
+    player.rotation.x = swimPitch.current
+    scene.position.z = floating ? (stroking ? -0.1 : 0) : 0
+    scene.position.y = 0
+    if (floating) swimPose(scene, performance.now() * (stroking ? 0.007 : 0.0035), effort)
     const stepped = p.x !== oldX || p.z !== oldZ
-    characterSteps(stepped, !!run, altitude.current <= 0.01, effort, groundSurface(p.x, p.z, p.y))
+    const wading = !floating && cityActive() && inSea(p.x, p.z) && p.y <= sea.y + 0.24
+    noteWater(floating, stepped, effort, p.y, wading)
+    if (floating || wading) hushSteps()
+    else characterSteps(stepped, !!run, altitude.current <= 0.01, effort, groundSurface(p.x, p.z, p.y))
+    noteShip(p.x, p.z, p.y)
     player.visible = follow.current.update(camera,p,reach.current,dt)
     position.x = p.x
     position.z = p.z

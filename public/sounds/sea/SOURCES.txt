@@ -1,0 +1,17 @@
+Water recordings used in Bleu, trimmed and looped for the game.
+
+BigSoundBank clips are CC0 / public domain.
+https://bigsoundbank.com
+
+- waves.mp3 — Small waves and beach #1, sound 1446
+- rain.mp3 — Summer Rain on Terrace, sound 1019
+- splash-in.mp3 — Splash, Big #1, Joseph Sardin, sound 1519
+- splash-1.mp3 — Splash, Small #1, sound 1529
+- splash-2.mp3 — Splash, small #2, sound 1530
+- wade.mp3 — Shoes in the Water, sound 690
+
+Freesound clips are CC0 / public domain.
+https://freesound.org
+
+- swim.mp3 — POOL SWIMMING R-L, tbsounddesigns, sound 530158
+- swim-calm.mp3 — Swimming.wav, 13FPanska_Marval_Lukas, sound 379334

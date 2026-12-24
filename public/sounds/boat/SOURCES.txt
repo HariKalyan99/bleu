@@ -1,0 +1,8 @@
+Boat recordings used in Bleu, trimmed and looped for the game.
+
+- idle.mp3 — quieter stretch of 210314_0042_outboard.mp3, titi2, Freesound 564422, CC0
+- motor.mp3 — faster stretch of the same Tohatsu outboard recording, CC0
+- hull.mp3 — water excerpt from Small waves and beach #1, BigSoundBank sound 1446, CC0
+
+https://freesound.org/people/titi2/sounds/564422/
+https://bigsoundbank.com

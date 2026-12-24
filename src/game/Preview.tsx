@@ -2,6 +2,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { Player } from './Player'
 import { Drifter, drifterUrl } from './Drifter'
 import { Horse, horseUrl } from './Horse'
+import { Boat, boatUrl } from './Boat'
 import { Navigation } from './Navigation'
 import { character } from './controls'
 import { position } from './locations'
@@ -12,12 +13,20 @@ import { Flyover, type Phase } from './Flyover'
 import { Opening } from './Opening'
 import { Entry } from '../app/Entry'
 import { Beacons } from './Beacons'
+import { ShipWays } from './ShipWays'
 import { CityMap, cityUrl } from './world/CityMap'
 import { cityFit } from './world/cityCollision'
 import { Atmosphere } from './world/Atmosphere'
 import { Backdrop, backdropUrls } from './world/Backdrop'
+import { tickSea } from './seaAudio'
 
 const compact = navigator.hardwareConcurrency <= 4 || matchMedia('(pointer: coarse)').matches
+
+function SeaSound({ rain, active }: { rain: boolean; active: boolean }) {
+  useFrame(() => tickSea(rain, active))
+  useEffect(() => () => tickSea(false, false), [])
+  return null
+}
 
 function Sun({ follow }: { follow: boolean }) {
   const light = useRef<DirectionalLight>(null)
@@ -81,6 +90,7 @@ export default function Preview() {
     useGLTF.preload(cityUrl)
     useGLTF.preload(drifterUrl)
     useGLTF.preload(horseUrl)
+    useGLTF.preload(boatUrl)
     useGLTF.preload(character.url)
     Object.values(backdropUrls).forEach(url => useGLTF.preload(url))
   }, [])
@@ -113,8 +123,11 @@ export default function Preview() {
       {orbit && <Suspense fallback={null}>
         <Drifter/>
         <Horse/>
+        <Boat/>
         <Player/>
+        <SeaSound rain={rain} active />
         <Beacons/>
+        <ShipWays/>
         <Navigation hidden={hidden}/><Ready onReady={onReady}/>
       </Suspense>}
     </Canvas>
@@ -131,6 +144,7 @@ export default function Preview() {
           useGLTF.preload(cityUrl)
           useGLTF.preload(drifterUrl)
           useGLTF.preload(horseUrl)
+          useGLTF.preload(boatUrl)
         }
         setPhase(orbit ? 'intro' : 'entering')
       }} />
